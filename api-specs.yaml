@@ -1,0 +1,101 @@
+openapi: 3.0.0
+info:
+  title: Shadow Ledger System API
+  description: API Gateway and Microservices for Finance Ledger
+  version: 1.0.0
+
+paths:
+  /auth/token:
+    post:
+      summary: Generate JWT Token (Test Helper)
+      parameters:
+        - name: user
+          in: query
+          schema: 
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [USER, AUDITOR, ADMIN]
+      responses:
+        '200':
+          description: JWT String
+
+  /events:
+    post:
+      summary: Ingest Financial Event
+      description: Requires USER role.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventId: {type: string}
+                accountId: {type: string}
+                amount: {type: number}
+                type: {type: string, enum: [credit, debit]}
+                timestamp: {type: integer}
+      responses:
+        '202': {description: Accepted}
+        '400': {description: Invalid Input}
+        '401': {description: Unauthorized}
+        '409': {description: Duplicate EventId}
+
+  /accounts/{accountId}/shadow-balance:
+    get:
+      summary: Get Shadow Balance
+      description: Requires USER role.
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accountId: {type: string}
+                  balance: {type: number}
+                  lastEvent: {type: string}
+
+  /drift-check:
+    post:
+      summary: Submit CBS Report for Drift Detection
+      description: Requires AUDITOR role.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  accountId: {type: string}
+                  reportedBalance: {type: number}
+      responses:
+        '202': {description: Processed}
+
+  /correct/{accountId}:
+    post:
+      summary: Manual Correction
+      description: Requires ADMIN role. Publishes correction event.
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                 amount: {type: number}
+                 type: {type: string, enum: [credit, debit]}
+      responses:
+        '202': {description: Correction Published}

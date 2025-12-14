@@ -1,0 +1,24 @@
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: event-service
+          uri: http://localhost:${wiremock.server.port}
+          predicates:
+            - Path=/events/**
+        - id: shadow-ledger-service
+          uri: http://localhost:${wiremock.server.port}
+          predicates:
+            - Path=/accounts/**
+        - id: drift-correction-service
+          uri: http://localhost:${wiremock.server.port}
+          predicates:
+            - Path=/drift-check/**, /correct/**
+
+JWT_SECRET: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.oauth2: DEBUG
+    org.springframework.web.server.adapter.HttpWebHandlerAdapter: DEBUG

@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: event-service
+          uri: http://event-service:8081
+          predicates:
+            - Path=/events/**
+        - id: shadow-ledger-service
+          uri: http://shadow-ledger-service:8082
+          predicates:
+            - Path=/accounts/**
+        - id: drift-correction-service
+          uri: http://drift-correction-service:8083
+          predicates:
+            - Path=/drift-check/**, /correct/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
